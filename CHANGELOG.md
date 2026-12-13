@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] – 2026-12-13
+
+### Fixed
+
+- `panelmipolate()`: panels defined by several variables are ordered as by Stata's `egen group()` also when an ID is missing (missing values last), whatever the order of the rows; before, `missing`, `filled` and `stats` could list such panels in another order. The completed values were not affected.
+
 ## [2.0.0] – 2026-12-12
 
 The first release: the Python implementation of Stata's `xtmipolateu` 2.0.0 and of Nicholas J. Cox's `mipolate` 1.2.0, which is its core. The preparation of version 2.0.0 — code, tests and documentation — was assisted by Claude (Anthropic), an AI assistant.

@@ -174,3 +174,18 @@ def test_by_vector_and_readme_examples():
     assert np.allclose(z[[1, 3]], [130 / 7, 190 / 7])
     d = pd.DataFrame({"t": [1, 2, 2, 3, 4], "y": [1, 3, 5, None, 10]})
     assert pm.panelmipolate(d, "y", "t").data.y.tolist() == [1, 3, 5, 7, 10]
+
+
+def test_composite_panels_with_missing_ids():
+    # panels in the order of Stata's egen group(), missing IDs last, for
+    # any order of the rows
+    d = pd.DataFrame({"p": [1] * 3 + [None] * 3 + [0] * 3,
+                      "q": list("BBBAAAAAA"), "t": [1, 2, 3] * 3,
+                      "y": [10, None, 30, 40, None, None, 1, 2, 3]})
+    for o in (d, d.sort_values(["p", "q", "t"]),
+              d.sample(frac=1, random_state=3)):
+        r = pm.panelmipolate(o, "y", ["p", "q", "t"])
+        assert r.missing.y.tolist() == [0, 1, 2]
+        assert r.filled.y.tolist() == [0, 1, 0]
+        assert r.stats.N.tolist() == [3, 2, 1]
+        assert r.data.y.sort_index().tolist()[1] == 20

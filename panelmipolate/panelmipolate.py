@@ -136,12 +136,11 @@ def panelmipolate(data, vars, dimensions, method="linear", epolate=False,
     use  = _rows(data, rows) & data[t].notna().to_numpy()
     if not use.any():
         raise PanelMipolateError("no observations", code=2000)
-    if ids:
-        g = data[ids].astype(object).where(data[ids].notna(), None)
-        g = pd.MultiIndex.from_frame(g).factorize(sort=True)[0]              \
-            if len(ids) > 1 else pd.factorize(data[ids[0]], sort=True,
-                                              use_na_sentinel=False)[0]
-        g = np.asarray(g)
+    if ids:                                 # codes per ID, missing last
+        g = np.column_stack([pd.factorize(data[c], sort=True,
+                                          use_na_sentinel=False)[0]
+                             for c in ids])
+        g = np.unique(g, axis=0, return_inverse=True)[1].ravel()
     else:
         g = np.zeros(len(data), dtype=np.int64)
     panels = np.unique(g[use])
