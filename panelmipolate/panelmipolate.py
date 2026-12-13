@@ -73,7 +73,9 @@ def panelmipolate(data, vars, dimensions, method="linear", epolate=False,
 
     dimensions : str or list of str
         The panel dimensions followed by the time dimension (the last
-        name); with one name the data form a single time series.
+        name); with one name the data form a single time series. Missing
+        IDs sort last. Mixed numbers and text sort by their spelling;
+        a number and its spelling as text remain distinct IDs.
 
     method, epolate, power, ties
         The method and options of mipolate(): "linear" (default),
@@ -137,9 +139,7 @@ def panelmipolate(data, vars, dimensions, method="linear", epolate=False,
     if not use.any():
         raise PanelMipolateError("no observations", code=2000)
     if ids:                                 # codes per ID, missing last
-        g = np.column_stack([pd.factorize(_id(data[c]), sort=True,
-                                          use_na_sentinel=False)[0]
-                             for c in ids])
+        g = np.column_stack([_id_codes(data[c]) for c in ids])
         g = np.unique(g, axis=0, return_inverse=True)[1].ravel()
     else:
         g = np.zeros(len(data), dtype=np.int64)
@@ -210,15 +210,29 @@ def _istime(s):
            or pd.api.types.is_timedelta64_dtype(s)
 
 
-def _id(s):
-    # an object column of numbers (None or pd.NA missing) is numeric
-    if s.dtype != object:
-        return s
-    v = s[s.notna()]
-    if len(v) and all(isinstance(e, (int, float, np.integer, np.floating))
-                      and not isinstance(e, (bool, np.bool_)) for e in v):
-        return pd.to_numeric(s.astype(object).where(s.notna(), np.nan))
-    return s
+def _text_key(v):
+    # Break ties in favor of the number, without pooling 2 and "2".
+    if isinstance(v, (bool, np.bool_)) or (
+            isinstance(v, (float, np.floating)) and v.is_integer()):
+        v = int(v)
+    return str(v), isinstance(v, str)
+
+
+def _id_codes(s):
+    # Keep missing values out of the sort, even for object-backed IDs.
+    mixed = (s.dtype == object and pd.api.types.infer_dtype(s) in
+             ("mixed", "mixed-integer") and any(isinstance(v, str) for v in s))
+    codes, levels = pd.factorize(s, sort=not mixed)
+    n = len(levels)
+    codes[codes == -1] = n
+    if mixed:
+        # Stata stores a column of numbers and text as strings. Sort only
+        # the distinct labels; the last rank is reserved for missing IDs.
+        order = sorted(range(n), key=lambda i: _text_key(levels[i]))
+        rank = np.arange(n + 1)
+        rank[order] = np.arange(n)
+        codes = rank[codes]
+    return codes
 
 
 def _time(s):

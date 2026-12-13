@@ -215,3 +215,34 @@ def test_numeric_ids_stored_as_objects():
     assert [tuple(None if pd.isna(v) else v for v in k)
             for k in r.missing.index] == [(1, None), (2, 1), (2, 2),
                                           (None, 1), (None, 2)]
+
+
+@pytest.mark.parametrize("null", [None, np.nan, pd.NA])
+def test_boolean_ids_with_missing_values(null):
+    d = pd.DataFrame({"p": pd.Series([null, True, np.bool_(False)] * 3,
+                                     dtype=object),
+                      "q": "A", "t": [1] * 3 + [2] * 3 + [3] * 3,
+                      "y": [2, 10, 1, None, None, 2, None, 30, 3]})
+    for o in (d, d.iloc[::-1], d.sample(frac=1, random_state=3)):
+        r = pm.panelmipolate(o, "y", ["p", "q", "t"])
+        for keys in (r.missing.index, r.filled.index, r.stats.panel):
+            assert [None if pd.isna(p) else p for p, q in keys] == [
+                False, True, None]
+        assert r.missing.y.tolist() == [0, 1, 2]
+        assert r.filled.y.tolist() == [0, 1, 0]
+        assert r.data.y.sort_index()[4] == 20
+
+
+def test_mixed_ids_in_text_order():
+    ids = [10, 2, "A", "03", "B", "a", "2", 1.0, "1.0"]
+    expected = ["03", 1.0, "1.0", 10, 2, "2", "A", "B", "a"]
+    d = pd.DataFrame({"p": pd.Series(ids * 2, dtype=object),
+                      "t": [1] * len(ids) + [2] * len(ids),
+                      "y": list(range(len(ids))) + [None] * len(ids)})
+    for o in (d, d.iloc[::-1], d.sample(frac=1, random_state=7)):
+        r = pm.panelmipolate(o, "y", ["p", "t"], method="forward")
+        for keys in (r.missing.index, r.filled.index, r.stats.panel):
+            assert list(keys) == expected
+        # A numeric ID and its spelling as text remain distinct panels.
+        assert r.data.y.sort_index().tolist() == list(range(len(ids))) * 2
+        pd.testing.assert_series_equal(r.data.p, o.p)

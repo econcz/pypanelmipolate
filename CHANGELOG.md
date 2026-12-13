@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] – 2026-12-13
+
+### Fixed
+
+- `panelmipolate()`: `missing`, `filled` and `stats` list Boolean IDs stored as objects in the order `False`, `True`, missing, regardless of row order. Numeric IDs no longer need conversion to floating point to put missing values last.
+- In a panel variable containing both numbers and text, IDs sort by spelling. Numeric `2` and text `"2"` remain separate panels, in that order.
+
 ## [2.0.2] – 2026-12-13
 
 ### Fixed

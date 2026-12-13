@@ -2,7 +2,7 @@
 
 **pypanelmipolate** fills the missing values of selected variables along the time dimension within every panel of a data set, with the methods of Nicholas J. Cox's Stata command `mipolate` 1.2.0: **linear**, **cubic**, natural cubic **spline**, shape-preserving piecewise cubic Hermite (**pchip**), inverse distance weighting (**idw**), **forward**, **backward**, **nearest** and **groupwise**, with optional linear **extrapolation** of linear, cubic and spline results. The methods are implemented in Python and give the results of Stata to machine precision. Observed values are never changed. The completed series replace the variables or are stored in new variables with a prefix; optional 0/1 variables mark the filled values. The result reports how many values were missing and filled — in total and per panel — and the statistics of the original and the completed series per panel.
 
-Version 2.0.2 corresponds to Stata's [`xtmipolateu`](https://github.com/econcz/stata-xtmipolateu) 2.0.0, to the R package [rpanelmipolate](https://github.com/econcz/rpanelmipolate) 2.0.2 and to the Julia package [PanelMipolate.jl](https://github.com/econcz/PanelMipolate.jl) 2.0.1; it complements [pypanelauto](https://github.com/econcz/pypanelauto) (Stata: [`xtarimau`](https://github.com/econcz/stata-xtarimau) and [`xtetsu`](https://github.com/econcz/stata-xtetsu)) and [pypanelrev](https://github.com/econcz/pypanelrev) (Stata: [`xtrevu`](https://github.com/econcz/stata-xtrevu)). Changes between versions are listed in [CHANGELOG.md](https://github.com/econcz/pypanelmipolate/blob/main/CHANGELOG.md).
+Version 2.0.3 corresponds to Stata's [`xtmipolateu`](https://github.com/econcz/stata-xtmipolateu) 2.0.0, to the R package [rpanelmipolate](https://github.com/econcz/rpanelmipolate) 2.0.3 and to the Julia package [PanelMipolate.jl](https://github.com/econcz/PanelMipolate.jl) 2.0.1; it complements [pypanelauto](https://github.com/econcz/pypanelauto) (Stata: [`xtarimau`](https://github.com/econcz/stata-xtarimau) and [`xtetsu`](https://github.com/econcz/stata-xtetsu)) and [pypanelrev](https://github.com/econcz/pypanelrev) (Stata: [`xtrevu`](https://github.com/econcz/stata-xtrevu)). Changes between versions are listed in [CHANGELOG.md](https://github.com/econcz/pypanelmipolate/blob/main/CHANGELOG.md).
 
 ## Contents
 
@@ -27,6 +27,7 @@ Version 2.0.2 corresponds to Stata's [`xtmipolateu`](https://github.com/econcz/s
 - [Warnings and Troubleshooting](#warnings-and-troubleshooting)
 - [Correspondence with R, Julia and Stata](#correspondence-with-r-julia-and-stata)
 - [Limitations](#limitations)
+- [What's New in 2.0.3](#whats-new-in-203)
 - [What's New in 2.0.2](#whats-new-in-202)
 - [What's New in 2.0.1](#whats-new-in-201)
 - [Citing](#citing) · [Acknowledgments](#acknowledgments) · [Bibliography](#bibliography) · [License](#license)
@@ -103,6 +104,10 @@ With `epolate=True`, linear, cubic and spline results are extrapolated linearly:
 
 The `dimensions` name the panel variables followed by the time variable; with one name, the data form a single series. The time variable may be numeric, a date or a duration (dates, date-times and durations are measured in milliseconds, date-times since 1 January 1960, as Stata's `%tc`; daily dates give the same results as Stata's `%td`). The panels are ordered as Stata's `egen group()` orders them, i.e. by the sorted values of the panel variables, and rows with a missing panel value form panels of their own. Rows with a missing time are neither used nor changed, nor are rows outside `rows`.
 
+In an `object` panel variable, numbers sort numerically and `False` precedes `True`. Missing IDs come last. If the variable contains both numbers and text, the order is by spelling (e.g. `"03"`, `10`, `2`, `"A"`). For sorting, a whole-valued float such as `2.0` is written as `2`, and a Boolean as `0` or `1`. A number and its spelling as text (e.g. `2` and `"2"`) identify separate panels, the number first. The original IDs are retained.
+
+For date-times with a time zone, the local clock readings determine the distances. To measure elapsed time across a daylight-saving change, convert the time variable to UTC first (`d["t"] = d["t"].dt.tz_convert("UTC")`).
+
 ### The Results
 
 For every variable, `panelmipolate()` counts the rows used (`N`), the missing values among them (`missing`), the filled values (`filled`), the values that remain missing (`remaining`), the share filled (`filled / missing`) and the error code (`rc`, 0 if the variable was completed). The same counts per panel are in `missing` and `filled`. The table `stats` gives, per variable and panel, the number of observations, the mean, the standard deviation, the minimum and the maximum of the original series and of the completed one, and the number of filled values — the table that Stata's `export()` option writes.
@@ -118,7 +123,7 @@ import panelmipolate as pm
 d = pd.read_csv("tests/data/xtline1.csv", parse_dates=["day"])
 ```
 
-and the output shown was produced by running it with pypanelmipolate 2.0.2.
+and the output shown was produced by running it with pypanelmipolate 2.0.3.
 
 ### 1. A Panel with Gaps
 
@@ -497,6 +502,10 @@ The results agree with Stata to machine precision: the tests compare every metho
 - Report documents (Stata's `put()`) and graphs are not produced; the statistics are returned as a data frame.
 - Pandas' nullable integer and boolean variables are completed as floats.
 
+## What's New in 2.0.3
+
+- `missing`, `filled` and `stats` now list Boolean IDs in the order `False`, `True`, missing, even in an `object` column. A mixture of numbers and text is ordered as text. Previously, the order could depend on the input rows or put all numbers before all strings.
+
 ## What's New in 2.0.2
 
 - date-times and durations are measured in whole milliseconds (date-times since 1 January 1960), as Stata's `%tc`, so that equal distances stay equal; before, they were fractional days, and a tie of `method="nearest"` (e.g. hourly 10, missing, 30) could take one neighbor instead of the mean of both. Dates give the same results as before.
@@ -517,13 +526,13 @@ See [CHANGELOG.md](https://github.com/econcz/pypanelmipolate/blob/main/CHANGELOG
 
 ## Citing
 
-Bolotov, I. (2026). *pypanelmipolate: Interpolate and Extrapolate Missing Values in Time Series and Multidimensional Panels*. Python package version 2.0.2. <https://github.com/econcz/pypanelmipolate>
+Bolotov, I. (2026). *pypanelmipolate: Interpolate and Extrapolate Missing Values in Time Series and Multidimensional Panels*. Python package version 2.0.3. <https://github.com/econcz/pypanelmipolate>
 
 ```bibtex
 @software{pypanelmipolate,
   author  = {Bolotov, Ilya},
   title   = {pypanelmipolate: Interpolate and Extrapolate Missing Values in Time Series and Multidimensional Panels},
-  version = {2.0.2},
+  version = {2.0.3},
   year    = {2026},
   url     = {https://github.com/econcz/pypanelmipolate}
 }
