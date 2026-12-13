@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] – 2026-12-13
+
+### Fixed
+
+- `panelmipolate()`: date-times and durations are measured in whole milliseconds (date-times since 1 January 1960), as Stata's `%tc`, so that equal distances stay equal; before, they were fractional days, and a tie of `method="nearest"` (e.g. hourly 10, missing, 30) could take one neighbor instead of the mean of both. Dates give the same results as before.
+- `panelmipolate()`: numeric panel IDs stored as objects with `None` or `pd.NA` are ordered as numbers (missing last), as by Stata's `egen group()`; before, `missing`, `filled` and `stats` could list such panels in another order. The completed values were not affected.
+
 ## [2.0.1] – 2026-12-13
 
 ### Fixed

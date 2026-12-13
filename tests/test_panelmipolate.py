@@ -189,3 +189,29 @@ def test_composite_panels_with_missing_ids():
         assert r.filled.y.tolist() == [0, 1, 0]
         assert r.stats.N.tolist() == [3, 2, 1]
         assert r.data.y.sort_index().tolist()[1] == 20
+
+
+def test_date_times_in_milliseconds():
+    # date-times are measured in whole milliseconds, as Stata's %tc, so
+    # that equal distances stay equal (a tie of nearest gives the mean)
+    t = pd.to_datetime(["2026-01-01 00:00", "2026-01-01 01:00",
+                        "2026-01-01 02:00"])
+    for x in (t, t - t[0]):
+        d = pd.DataFrame({"t": x, "y": [10, None, 30]})
+        r = pm.panelmipolate(d, "y", "t", method="nearest")
+        assert r.data.y.tolist() == [10, 20, 30]
+
+
+def test_numeric_ids_stored_as_objects():
+    # numbers in an object column with None or pd.NA are ordered as
+    # numbers, missing last, as in Stata
+    d = pd.DataFrame({"a": pd.Series([2, None, 1, 2, None, 1] * 2,
+                                     dtype=object),
+                      "b": pd.Series([1, 1, pd.NA, 2, 2, pd.NA] * 2,
+                                     dtype=object),
+                      "t": [1] * 6 + [2] * 6,
+                      "y": [1.0] * 6 + [None] * 6})
+    r = pm.panelmipolate(d, "y", ["a", "b", "t"])
+    assert [tuple(None if pd.isna(v) else v for v in k)
+            for k in r.missing.index] == [(1, None), (2, 1), (2, 2),
+                                          (None, 1), (None, 2)]

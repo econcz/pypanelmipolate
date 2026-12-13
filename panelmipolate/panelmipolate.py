@@ -137,7 +137,7 @@ def panelmipolate(data, vars, dimensions, method="linear", epolate=False,
     if not use.any():
         raise PanelMipolateError("no observations", code=2000)
     if ids:                                 # codes per ID, missing last
-        g = np.column_stack([pd.factorize(data[c], sort=True,
+        g = np.column_stack([pd.factorize(_id(data[c]), sort=True,
                                           use_na_sentinel=False)[0]
                              for c in ids])
         g = np.unique(g, axis=0, return_inverse=True)[1].ravel()
@@ -210,8 +210,21 @@ def _istime(s):
            or pd.api.types.is_timedelta64_dtype(s)
 
 
+def _id(s):
+    # an object column of numbers (None or pd.NA missing) is numeric
+    if s.dtype != object:
+        return s
+    v = s[s.notna()]
+    if len(v) and all(isinstance(e, (int, float, np.integer, np.floating))
+                      and not isinstance(e, (bool, np.bool_)) for e in v):
+        return pd.to_numeric(s.astype(object).where(s.notna(), np.nan))
+    return s
+
+
 def _time(s):
-    # dates and durations are measured in days, as Stata's %td dates
+    # date-times and durations are measured in whole milliseconds, as
+    # Stata's %tc values (date-times since 1 January 1960), so that equal
+    # distances are exactly equal
     if not _istime(s):
         return s.to_numpy(dtype=float, na_value=np.nan)
     v = s.dt.tz_localize(None) if getattr(s.dt, "tz", None) is not None       \
@@ -219,7 +232,9 @@ def _time(s):
     n = v.isna().to_numpy()
     x = v.to_numpy().astype("datetime64[ns]" if                               \
         pd.api.types.is_datetime64_any_dtype(s) else "timedelta64[ns]")       \
-        .view(np.int64) / 86_400e9
+        .view(np.int64) // 1_000_000
+    if pd.api.types.is_datetime64_any_dtype(s):
+        x = x + 315_619_200_000             # 1970 -> 1960, as %tc
     return np.where(n, np.nan, x)
 
 
