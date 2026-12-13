@@ -14,21 +14,23 @@ class PanelMipolateError(Exception):
     code : int or str, optional
         Optional error code or identifier for downstream handling.
 
-    Usage
-    -----
-    raise PanelMipolateError("ties() requires the nearest method", code=198)
+    Examples
+    --------
+    >>> e = PanelMipolateError("invalid option", code=198)
+    >>> e.as_dict()
+    {'error': 'invalid option', 'code': 198}
     """
     def __init__(self, message: str              = "An error occurred in "
                                                    "panelmipolate",
                  code:          int | str | None = None):
         self.message = message
         self.code    = code
-        full_message = f"{message} (Code: {code})" if code is not None         \
+        full_message = f"{message} (Code: {code})" if code is not None        \
                                                    else message
         super().__init__(full_message)
 
     def __str__(self) -> str:
-        return self.message if self.code is None                               \
+        return self.message if self.code is None                              \
                             else f"{self.message} [Code: {self.code}]"
 
     def as_dict(self) -> dict:

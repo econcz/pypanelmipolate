@@ -2,18 +2,13 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [2.0.3] – 2026-12-13
+## [2.0.2] – 2026-12-13
 
 ### Fixed
 
 - `panelmipolate()`: `missing`, `filled` and `stats` list Boolean IDs stored as objects in the order `False`, `True`, missing, regardless of row order. Numeric IDs no longer need conversion to floating point to put missing values last.
 - In a panel variable containing both numbers and text, IDs sort by spelling. Numeric `2` and text `"2"` remain separate panels, in that order.
-
-## [2.0.2] – 2026-12-13
-
-### Fixed
-
-- `panelmipolate()`: date-times and durations are measured in whole milliseconds (date-times since 1 January 1960), as Stata's `%tc`, so that equal distances stay equal; before, they were fractional days, and a tie of `method="nearest"` (e.g. hourly 10, missing, 30) could take one neighbor instead of the mean of both. Dates give the same results as before.
+- `panelmipolate()`: date-times and durations are measured in whole milliseconds (date-times since January 1, 1960), as Stata's `%tc`, so that equal distances stay equal; before, they were fractional days, and a tie of `method="nearest"` (e.g. hourly 10, missing, 30) could take one neighbor instead of the mean of both. Dates give the same results as before.
 - `panelmipolate()`: numeric panel IDs stored as objects with `None` or `pd.NA` are ordered as numbers (missing last), as by Stata's `egen group()`; before, `missing`, `filled` and `stats` could list such panels in another order. The completed values were not affected.
 
 ## [2.0.1] – 2026-12-13
@@ -34,8 +29,8 @@ The first release: the Python implementation of Stata's `xtmipolateu` 2.0.0 and 
 - Dates and durations as the time dimension (measured in days).
 - Tests against reference results of Stata 19 (`mipolate` and `xtmipolateu`).
 
-### Differences from Stata's mipolate
+### Reference behavior
 
-- An empty panel stays empty with `nearest` (Stata fills it from another panel).
-- `pchip` also works on panels with none or exactly one missing value (Stata stops with r(3200) or r(3201)).
-- `cubic` with `epolate` works (Stata stops with r(110)).
+- The empty panel stays empty under `nearest` in the reference tests.
+- Stata's `xtmipolateu` handles complete and single-gap `pchip` panels and single-time `idw` panels. Direct `mipolate` calls can fail.
+- The ports can complete `cubic epolate` where `mipolate` returns `r(110)`.

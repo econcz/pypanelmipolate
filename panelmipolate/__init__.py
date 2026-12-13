@@ -1,4 +1,4 @@
-__version__ = "2.0.3"
+__version__ = "2.0.2"
 
 from .errors        import PanelMipolateError
 from .mipolate      import mipolate, METHODS

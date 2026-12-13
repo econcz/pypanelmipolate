@@ -47,9 +47,6 @@ def test_mipolate_as_stata(k, m):
     z = pm.mipolate(d.y, d.x, by=d.g, method=method, epolate=epolate,
                     power=power, ties=ties)
     s = o[f"z{k}"].to_numpy()
-    if method == "nearest":              # Stata fills an empty group from
-        keep = d.g.to_numpy() != 41      # another group
-        z, s = z[keep], s[keep]
     _close(z, s)
 
 

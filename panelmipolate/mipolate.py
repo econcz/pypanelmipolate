@@ -6,8 +6,8 @@ from .errors import PanelMipolateError
 # (1.2.0), which is the core of Stata's xtmipolateu: a missing value of y is
 # computed from the nonmissing values of y in the same group, ordered by x.
 # Rows with the same x share one value of y, the mean of its nonmissing
-# values. The results agree with mipolate row for row, except where
-# mipolate fails or borrows values from another group (see README.md).
+# values. See README.md for differences from the Stata command and for
+# numerical limitations when extrapolating on absolute clock scales.
 
 METHODS = ("linear", "cubic", "spline", "pchip", "idw", "forward",
            "backward", "nearest", "groupwise")
@@ -220,7 +220,7 @@ def mipolate(y, x, by=None, method="linear", epolate=False, power=None,
         The values, with missing values as NaN.
 
     x : array_like
-        The positions (e.g. time); rows with a missing x are not used and
+        Numeric positions (e.g. time); rows with a missing x are not used and
         get a missing result.
 
     by : array_like or list of array_like, optional
@@ -245,6 +245,15 @@ def mipolate(y, x, by=None, method="linear", epolate=False, power=None,
     numpy.ndarray
         The nonmissing values of y (the mean of y for rows with the same x)
         and the interpolated values.
+
+    Examples
+    --------
+    >>> from panelmipolate import mipolate
+    >>> mipolate([1, 3, None, 8], [1, 1, 2, 3]).tolist()
+    [2.0, 2.0, 5.0, 8.0]
+    >>> mipolate([10, None, 30], [1, 2, 3], method="nearest",
+    ...          ties="after").tolist()
+    [10.0, 30.0, 30.0]
     """
     method = _check(method, epolate, power, ties)
     y = np.asarray(pd.to_numeric(pd.Series(np.asarray(y, dtype=object)),

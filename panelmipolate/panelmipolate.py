@@ -4,7 +4,7 @@ import pandas as pd
 from .errors   import PanelMipolateError
 from .mipolate import mipolate, _check
 
-# panelmipolate() is the Python version of Stata's xtmipolateu (2.0.0) and of
+# panelmipolate() is the Python version of Stata's xtmipolateu (2.0.2) and of
 # panelmipolate() of the R package rpanelmipolate and the Julia package
 # PanelMipolate.jl: the missing values of every variable are interpolated
 # (and optionally extrapolated) along the time dimension within every panel
@@ -75,7 +75,9 @@ def panelmipolate(data, vars, dimensions, method="linear", epolate=False,
         The panel dimensions followed by the time dimension (the last
         name); with one name the data form a single time series. Missing
         IDs sort last. Mixed numbers and text sort by their spelling;
-        a number and its spelling as text remain distinct IDs.
+        a number and its spelling as text remain distinct IDs. Categorical
+        IDs follow the category order. Date-times use local clock readings
+        in milliseconds; convert to UTC first to measure elapsed time.
 
     method, epolate, power, ties
         The method and options of mipolate(): "linear" (default),
@@ -104,6 +106,27 @@ def panelmipolate(data, vars, dimensions, method="linear", epolate=False,
     Returns
     -------
     PanelMipolateResult
+
+    Notes
+    -----
+    Observations at the same time supply their mean for interpolation.
+    Only missing values are filled. Neither excluded rows nor rows with
+    missing times supply values or receive estimates.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from panelmipolate import panelmipolate
+    >>> d = pd.DataFrame({"id": [1, 1, 1], "t": [1, 2, 3],
+    ...                   "y": [10, None, 30]})
+    >>> r = panelmipolate(d, "y", ["id", "t"], method="nearest",
+    ...                   generate="c_", flag="f_")
+    >>> r.data.c_y.tolist()
+    [10.0, 20.0, 30.0]
+    >>> r.data.f_y.tolist()
+    [0, 1, 0]
+    >>> r.summary.filled.tolist()
+    [1]
     """
     if not isinstance(data, pd.DataFrame):
         raise PanelMipolateError("data must be a pandas DataFrame", code=198)
